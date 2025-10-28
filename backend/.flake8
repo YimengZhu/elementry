@@ -1,0 +1,53 @@
+# Flake8 configuration for Elementary Backend
+# https://flake8.pycqa.org/en/latest/user/configuration.html
+
+[flake8]
+# Maximum line length
+max-line-length = 88
+
+# Ignore specific errors
+# E203: whitespace before ':' (conflicts with Black)
+# W503: line break before binary operator (conflicts with Black)
+# E501: line too long (handled by Black)
+# C901: function is too complex (can be addressed later)
+ignore = E203, W503, E501, C901
+
+# Exclude directories
+exclude = 
+    .git,
+    __pycache__,
+    .venv,
+    venv,
+    env,
+    ENV,
+    .pytest_cache,
+    .mypy_cache,
+    build,
+    dist,
+    *.egg-info,
+    migrations,
+    node_modules
+
+# Maximum complexity
+max-complexity = 10
+
+# Import checking
+import-order-style = google
+
+# Per-file ignores
+per-file-ignores =
+    # Allow unused imports in __init__.py files
+    __init__.py:F401
+    # Allow long lines in tests
+    tests/*:E501
+    # Allow unused variables in tests
+    tests/*:F841
+
+# Show source
+show-source = True
+
+# Count errors and warnings
+count = True
+
+# Show statistics
+statistics = True

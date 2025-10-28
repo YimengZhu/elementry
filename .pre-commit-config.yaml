@@ -1,0 +1,226 @@
+# Pre-commit hooks for Elementary Project
+# See https://pre-commit.com for more information
+# See https://pre-commit.com/hooks.html for more hooks
+
+repos:
+  # =============================================================================
+  # General hooks
+  # =============================================================================
+  
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      # Basic file checks
+      - id: trailing-whitespace
+        description: Remove trailing whitespace
+      - id: end-of-file-fixer
+        description: Ensure files end with newline
+      - id: check-yaml
+        description: Check YAML syntax
+        exclude: ^(frontend/|backend/)
+      - id: check-json
+        description: Check JSON syntax
+      - id: check-toml
+        description: Check TOML syntax
+      - id: check-merge-conflict
+        description: Check for merge conflict markers
+      - id: check-added-large-files
+        description: Check for large files (>500KB)
+        args: ['--maxkb=500']
+      - id: check-case-conflict
+        description: Check for case conflicts in filenames
+      - id: check-executables-have-shebangs
+        description: Check that executables have shebangs
+      - id: check-shebang-scripts-are-executable
+        description: Check that shebang scripts are executable
+      
+      # Security checks
+      - id: detect-private-key
+        description: Detect private keys
+      
+      # File formatting
+      - id: mixed-line-ending
+        description: Ensure consistent line endings
+        args: ['--fix=lf']
+      - id: check-docstring-first
+        description: Check that docstrings are at the beginning of files
+
+  # =============================================================================
+  # Python Backend Hooks
+  # =============================================================================
+  
+  # Black - Code formatting
+  - repo: https://github.com/psf/black
+    rev: 23.12.1
+    hooks:
+      - id: black
+        description: Format Python code with Black
+        files: ^backend/
+        language_version: python3.10
+        args: ['--line-length=88', '--target-version=py310']
+
+  # isort - Import sorting
+  - repo: https://github.com/pycqa/isort
+    rev: 5.13.2
+    hooks:
+      - id: isort
+        description: Sort Python imports
+        files: ^backend/
+        args: ['--profile=black', '--line-length=88']
+
+  # Flake8 - Linting
+  - repo: https://github.com/pycqa/flake8
+    rev: 7.0.0
+    hooks:
+      - id: flake8
+        description: Lint Python code with Flake8
+        files: ^backend/
+        args: ['--max-line-length=88', '--extend-ignore=E203,W503']
+
+  # MyPy - Type checking
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.8.0
+    hooks:
+      - id: mypy
+        description: Type check Python code with MyPy
+        files: ^backend/
+        additional_dependencies: [types-all]
+        args: ['--ignore-missing-imports', '--no-strict-optional']
+
+  # Bandit - Security linting
+  - repo: https://github.com/pycqa/bandit
+    rev: 1.7.5
+    hooks:
+      - id: bandit
+        description: Security linting with Bandit
+        files: ^backend/
+        args: ['-r', '-f', 'json', '-o', 'bandit-report.json']
+        exclude: ^backend/tests/
+
+  # Pylint - Additional linting
+  - repo: https://github.com/pycqa/pylint
+    rev: v3.0.3
+    hooks:
+      - id: pylint
+        description: Additional Python linting with Pylint
+        files: ^backend/
+        args: ['--disable=C0114,C0116,R0903,W0613']
+        exclude: ^backend/tests/
+
+  # =============================================================================
+  # TypeScript/JavaScript Frontend Hooks
+  # =============================================================================
+  
+  # ESLint - JavaScript/TypeScript linting
+  - repo: https://github.com/pre-commit/mirrors-eslint
+    rev: v8.56.0
+    hooks:
+      - id: eslint
+        description: Lint JavaScript/TypeScript code with ESLint
+        files: ^frontend/src/.*\.(ts|tsx|js|jsx)$
+        additional_dependencies:
+          - eslint@8.56.0
+          - '@typescript-eslint/eslint-plugin@6.19.0'
+          - '@typescript-eslint/parser@6.19.0'
+          - eslint-plugin-react@7.33.2
+          - eslint-plugin-react-hooks@4.6.0
+        args: ['--fix']
+
+  # Prettier - Code formatting
+  - repo: https://github.com/pre-commit/mirrors-prettier
+    rev: v4.0.0-alpha.8
+    hooks:
+      - id: prettier
+        description: Format code with Prettier
+        files: ^frontend/src/.*\.(ts|tsx|js|jsx|json|css|md)$
+        args: ['--write']
+
+  # TypeScript compiler check
+  - repo: https://github.com/pre-commit/mirrors-typescript
+    rev: v5.3.3
+    hooks:
+      - id: tsc
+        description: TypeScript compiler check
+        files: ^frontend/src/.*\.(ts|tsx)$
+        additional_dependencies: ['typescript@5.3.3']
+
+  # =============================================================================
+  # Documentation and Markdown
+  # =============================================================================
+  
+  # Markdown linting
+  - repo: https://github.com/igorshubovych/markdownlint-cli
+    rev: v0.38.0
+    hooks:
+      - id: markdownlint
+        description: Lint Markdown files
+        files: \.md$
+        args: ['--fix']
+
+  # =============================================================================
+  # Database and Configuration
+  # =============================================================================
+  
+  # SQL formatting
+  - repo: https://github.com/sqlfluff/sqlfluff
+    rev: 2.3.5
+    hooks:
+      - id: sqlfluff-lint
+        description: Lint SQL files
+        files: \.sql$
+        args: ['--dialect=mysql']
+      - id: sqlfluff-fix
+        description: Fix SQL files
+        files: \.sql$
+        args: ['--dialect=mysql']
+
+  # =============================================================================
+  # Custom hooks for project-specific checks
+  # =============================================================================
+  
+  # Custom hook to check for TODO/FIXME comments
+  - repo: local
+    hooks:
+      - id: check-todos
+        name: Check for TODO/FIXME comments
+        entry: bash -c 'if grep -r "TODO\|FIXME\|XXX" backend/app/ --include="*.py" | grep -v "__pycache__"; then echo "Found TODO/FIXME comments. Consider addressing them."; exit 1; fi'
+        language: system
+        files: ^backend/app/.*\.py$
+        pass_filenames: false
+
+      # Check for hardcoded secrets
+      - id: check-secrets
+        name: Check for potential secrets
+        entry: bash -c 'if grep -r -i "password\|secret\|key\|token" backend/app/ --include="*.py" | grep -v "__pycache__" | grep -v "\.env"; then echo "Potential secrets found. Use environment variables instead."; exit 1; fi'
+        language: system
+        files: ^backend/app/.*\.py$
+        pass_filenames: false
+
+      # Check Python imports are properly organized
+      - id: check-imports
+        name: Check Python imports organization
+        entry: bash -c 'python -c "import ast; import sys; [ast.parse(open(f).read()) for f in sys.argv[1:]]"'
+        language: system
+        files: ^backend/app/.*\.py$
+
+# =============================================================================
+# Configuration
+# =============================================================================
+
+# Default configuration
+default_stages: [commit]
+fail_fast: false
+minimum_pre_commit_version: '3.0.0'
+
+# CI configuration
+ci:
+  autofix_commit_msg: |
+    [pre-commit.ci] auto fixes from pre-commit.com hooks
+
+    for more information, see https://pre-commit.ci
+  autofix_prs: true
+  autoupdate_branch: ''
+  autoupdate_commit_msg: '[pre-commit.ci] pre-commit autoupdate'
+  autoupdate_schedule: weekly
+  skip: []
+  submodules: false
